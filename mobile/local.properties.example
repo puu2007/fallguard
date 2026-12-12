@@ -1,0 +1,3 @@
+# Android Studio จะสร้าง local.properties ให้เองตอนเปิดโปรเจกต์ครั้งแรก
+# ถ้าจะสั่ง build จากบรรทัดคำสั่ง ให้ก๊อบไฟล์นี้เป็น local.properties แล้วแก้พาธ
+sdk.dir=C\:\Users\<ชื่อผู้ใช้>\AppData\Local\Android\Sdk

@@ -1,0 +1,10 @@
+app/config.json
+app/data/
+*.exe
+*.apk
+__pycache__/
+mobile/local.properties
+mobile/.gradle/
+mobile/build/
+mobile/app/build/
+.idea/

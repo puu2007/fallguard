@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FallGuard RoomView</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111820; --panel2:#0e141b; --line:#1e2a36;
+    --ink:#dbe6f0; --dim:#7d8fa3; --faint:#4b5b6b;
+    --teal:#3fd0c9; --amber:#f0b429; --orange:#f2803c;
+    --violet:#a78bfa; --red:#f2555a; --blue:#5aa9f2;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Sarabun","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;
+    font-size:13px; overflow:hidden;
+  }
+  .mono{font-family:Consolas,"DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums}
+
+  #app{display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr 132px;height:100%}
+
+  /* ── แถบบน ── */
+  header{grid-column:1/3;grid-row:1;display:flex;align-items:center;gap:18px;
+    padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  h1{font-size:14px;font-weight:600;margin:0;letter-spacing:.2px}
+  h1 span{color:var(--teal)}
+  .tabs{display:flex;gap:4px;margin-left:8px}
+  .tab{padding:5px 13px;border-radius:6px;border:1px solid transparent;
+    background:transparent;color:var(--dim);cursor:pointer;font:inherit}
+  .tab:hover{color:var(--ink)}
+  .tab.on{background:var(--panel2);border-color:var(--line);color:var(--teal)}
+  .spacer{flex:1}
+  .conn{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+  /* ป้ายแหล่งข้อมูล — ต้องเห็นตลอดเวลา ไม่ใช่ซ่อนไว้ในเมนู
+     การดูข้อมูลจำลองโดยเข้าใจว่าเป็นค่าจากบอร์ดจริง คือความผิดพลาด
+     ที่ทำให้สรุปผลผิดได้ทั้งงาน */
+  .src{font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;
+       border-radius:999px;border:1px solid transparent;white-space:nowrap}
+  .src.real{color:var(--teal);border-color:var(--teal)}
+  .src.fake{color:#f0a63c;border-color:#f0a63c;background:#3a2a0e}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+  .dot.live{background:var(--teal);box-shadow:0 0 8px var(--teal)}
+  .dot.dead{background:var(--red)}
+
+  /* ── ผืนผ้าใบ 3 มิติ ── */
+  #stage{grid-column:1;grid-row:2;position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 40%,#121b24 0%,#0b0f14 70%)}
+  #cv{display:block;width:100%;height:100%}
+  .caption{position:absolute;left:16px;bottom:14px;max-width:min(560px,60%);
+    background:rgba(11,15,20,.82);border:1px solid var(--line);border-left:3px solid var(--amber);
+    border-radius:5px;padding:9px 12px;color:var(--dim);line-height:1.55;font-size:12px;
+    backdrop-filter:blur(3px)}
+  .caption b{color:var(--ink);font-weight:600}
+  .hint{position:absolute;right:14px;top:12px;color:var(--faint);font-size:11px;text-align:right;line-height:1.6}
+  .axhint{position:absolute;left:16px;top:12px;color:var(--faint);font-size:11px;line-height:1.6}
+
+  /* ── แผงขวา ── */
+  aside{grid-column:2;grid-row:2/4;background:var(--panel);border-left:1px solid var(--line);
+    overflow-y:auto;padding:12px 14px 20px}
+  aside::-webkit-scrollbar{width:8px}
+  aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+  .sect{margin-bottom:16px}
+  .sect > h2{font-size:11px;text-transform:uppercase;letter-spacing:.9px;
+    color:var(--faint);margin:0 0 7px;font-weight:600}
+
+  .state{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:6px;
+    background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--teal)}
+  .state .nm{font-weight:600;font-size:14px}
+  .state .sub{color:var(--dim);font-size:11px;margin-top:1px}
+
+  .kv{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:baseline}
+  .kv .k{color:var(--dim);font-size:12px}
+  .kv .v{text-align:right;font-size:12.5px}
+  .kv .v.warn{color:var(--amber)}
+  .kv .v.bad{color:var(--red)}
+  .kv .v.ok{color:var(--teal)}
+
+  .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px}
+  .bar > i{display:block;height:100%;background:var(--teal);transition:width .25s}
+
+  .clock{font-size:26px;font-weight:600;letter-spacing:.5px}
+  .ladder{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+  .rung{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--faint)}
+  .rung i{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+  .rung.on{color:var(--ink)}
+  .rung.on i{background:var(--orange);box-shadow:0 0 7px var(--orange)}
+
+  .log{max-height:170px;overflow-y:auto;border:1px solid var(--line);border-radius:5px;
+    background:var(--panel2);padding:6px}
+  .log div{padding:2px 3px;border-bottom:1px solid rgba(255,255,255,.03);font-size:11.5px;
+    display:flex;gap:7px}
+  .log div:last-child{border:0}
+  .log .tm{color:var(--faint);flex:none}
+  .lv-suspect{color:var(--amber)} .lv-no_response{color:var(--orange)}
+  .lv-notify_family,.lv-notify_carer,.lv-urge_ems{color:var(--red)}
+  .lv-resolved{color:var(--teal)} .lv-degraded{color:var(--violet)}
+
+  .empty{color:var(--faint);font-size:11.5px;padding:8px 3px}
+
+  /* ── แถบล่าง: envelope ── */
+  #strip{grid-column:1;grid-row:3;min-width:0;background:var(--panel2);border-top:1px solid var(--line);position:relative}
+  #env{display:block;width:100%;height:100%}
+  .slab{position:absolute;left:11px;top:8px;font-size:11px;color:var(--faint)}
+
+  /* ── ฟอร์มตั้งค่าห้อง ── */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  label{display:block;color:var(--dim);font-size:11px;margin-bottom:2px}
+  input[type=number],select{width:100%;background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px}
+  input:focus,select:focus{outline:1px solid var(--teal);border-color:var(--teal)}
+  .note{color:var(--faint);font-size:11px;line-height:1.5;margin-top:7px}
+</style>
+<style>
+  /* ปุ่มของโหมดสำรวจ — ต้องกดง่ายและอ่านออกตอนถือโน้ตบุ๊กเดินไปทั่วห้อง */
+  .btn{width:100%;padding:8px 10px;border-radius:8px;cursor:pointer;
+       border:1px solid #2e4657;background:#16222c;color:#cfe3ee;
+       font-family:inherit;font-size:12.5px;font-weight:600}
+  .btn:hover{border-color:#3fd0c9;color:#eaf7fb}
+  .btn.on{border-color:#f0a63c;color:#f0a63c;background:#3a2a0e}
+  .btn-go{border-color:#3fd0c9;color:#0d1a20;background:#3fd0c9}
+  .btn-go:hover{background:#63ded8}
+  .svrow{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+  .svrow b{font-weight:600}
+  .svok{color:#3fd0c9}
+  .svbad{color:#f0a63c}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <h1>FallGuard <span>RoomView</span></h1>
+    <div class="tabs">
+      <button class="tab on" data-mode="room">ห้องกับลิงก์</button>
+      <button class="tab"    data-mode="habit">แผนที่ที่ระบบเรียนรู้</button>
+      <button class="tab"    data-mode="spec">สเปกตรัมตามเวลา</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="conn"><span class="src" id="src"></span><span class="dot" id="dot"></span><span id="connTxt">กำลังเชื่อมต่อ…</span></div>
+  </header>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div class="axhint" id="axhint"></div>
+    <div class="hint">ลากเมาส์ = หมุน · ล้อ = ซูม · คลิกขวาลาก = เลื่อน</div>
+    <div class="caption" id="caption"></div>
+  </div>
+
+  <aside>
+    <div class="sect">
+      <div class="state" id="stateBox">
+        <div>
+          <div class="nm" id="stateName">—</div>
+          <div class="sub" id="healthName">รอข้อมูล</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sect" id="clockSect" style="display:none">
+      <h2>นาฬิกาความเสี่ยง</h2>
+      <div class="clock" id="clock">0:00</div>
+      <div class="ladder" id="ladder"></div>
+    </div>
+
+    <div class="sect">
+      <h2>การเคลื่อนไหว</h2>
+      <div class="kv">
+        <div class="k">envelope e</div><div class="v mono" id="vE">—</div>
+      </div>
+      <div class="bar"><i id="eBar" style="width:0"></i></div>
+      <div class="note" id="eNote">เกณฑ์กระตุ้น 6.0σ · เกณฑ์นิ่ง 1.5σ</div>
+    </div>
+
+    <div class="sect">
+      <h2>คุณภาพสัญญาณ</h2>
+      <div class="kv">
+        <div class="k">อัตราสุ่มจริง</div><div class="v mono" id="vRate">—</div>
+        <div class="k">jitter</div><div class="v mono" id="vJit">—</div>
+        <div class="k">ช่องว่างสูงสุด</div><div class="v mono" id="vGap">—</div>
+        <div class="k">RSSI</div><div class="v mono" id="vRssi">—</div>
+        <div class="k">แพ็กเก็ตสะสม</div><div class="v mono" id="vPkts">—</div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h2>เหตุการณ์ล่าสุด</h2>
+      <div class="kv" id="evKv">
+        <div class="k">P ยอด</div><div class="v mono" id="vP">—</div>
+        <div class="k">τ ความกว้าง</div><div class="v mono" id="vTau">—</div>
+        <div class="k">κ ความโด่ง</div><div class="v mono" id="vKurt">—</div>
+        <div class="k">S ความนิ่ง</div><div class="v mono" id="vStill">—</div>
+        <div class="k">η แปลกใหม่</div><div class="v mono" id="vEta">—</div>
+        <div class="k">คะแนนรวม</div><div class="v mono" id="vScore">—</div>
+      </div>
+    </div>
+
+    <div class="sect" id="roomSect">
+      <h2>ผังห้อง (คุณกรอกเอง)</h2>
+      <div class="grid2">
+        <div><label>กว้าง (ม.)</label><input type="number" id="rw" value="5" step="0.1" min="1"></div>
+        <div><label>ลึก (ม.)</label><input type="number" id="rd" value="4" step="0.1" min="1"></div>
+        <div><label>สูง (ม.)</label><input type="number" id="rh" value="2.6" step="0.1" min="1.8"></div>
+        <div><label>ย่านความถี่</label>
+          <select id="band"><option value="2.442">2.4 GHz</option><option value="5.2">5 GHz</option></select></div>
+      </div>
+      <div class="grid2" style="margin-top:7px">
+        <div><label>เราเตอร์ x,y,z</label><input id="tx" value="0.4, 0.4, 1.8"></div>
+        <div><label>บอร์ด x,y,z</label><input id="rx" value="4.6, 3.6, 1.0"></div>
+      </div>
+      <div class="note">
+        ผังนี้ <b>ระบบไม่ได้วัด</b> — คุณกรอกให้เพื่อดูว่าลิงก์พาดผ่านตรงไหน
+        รูปทรงที่วาดคือโซน Fresnel ซึ่งคำนวณจากตำแหน่งสองจุดนี้กับความถี่
+      </div>
+    </div>
+
+    <div class="sect" id="surveySect">
+      <h2>สำรวจห้อง — บอร์ดแยกจุดไหนออกจากกันได้บ้าง</h2>
+      <div class="note" style="margin-bottom:8px">
+        ลิงก์เดียวคำนวณพิกัดคนไม่ได้ สิ่งที่วัดได้จริงคือ
+        <b>ลายนิ้วมือของช่องสัญญาณ</b> เมื่อมีคนยืนอยู่ตรงไหนสักแห่ง
+        ไปยืนตามจุดต่าง ๆ แล้วจับไว้ จะเห็นว่าจุดไหนบอร์ดแยกออก จุดไหนแยกไม่ออก
+      </div>
+      <div class="note" style="margin-bottom:8px">
+        <b>มีเสียงบอกจังหวะ</b> — บี๊บสั้นหนึ่งครั้งเมื่อเริ่มจับ สองครั้งเมื่อจับเสร็จ
+        คุณจึงไม่ต้องกลับมามองจอ  ตั้งเวลาหน่วงให้พอเดินไปถึงจุดนั้น
+      </div>
+      <button id="svPlace" class="btn">① เลือกตำแหน่งบนพื้นห้อง</button>
+      <div class="grid2" style="margin-top:7px">
+        <div><label>ชื่อจุด</label><input id="svName" value="จุดที่ 1"></div>
+        <div><label>ตำแหน่ง x,y (ม.)</label><input id="svPos" value="2.5, 2.0"></div>
+      </div>
+      <div class="grid2" style="margin-top:7px">
+        <div><label>หน่วงก่อนจับ (วิ)</label>
+          <input type="number" id="svDelay" value="8" step="1" min="0" max="60"></div>
+        <div><label>จับนาน (วิ)</label>
+          <input type="number" id="svHold" value="3" step="1" min="2" max="15"></div>
+      </div>
+      <button id="svGrab" class="btn btn-go" style="margin-top:7px">
+        ② กดแล้วเดินไปยืนที่จุดนั้น</button>
+      <div id="svStat" class="note" style="margin-top:6px"></div>
+      <div class="log" id="svList" style="margin-top:8px"><div class="empty">ยังไม่มีจุด</div></div>
+      <button id="svClear" class="btn" style="margin-top:6px">ล้างทั้งหมด</button>
+    </div>
+
+    <div class="sect">
+      <h2>บันทึกการแจ้งเตือน</h2>
+      <div class="log" id="log"><div class="empty">ยังไม่มี</div></div>
+    </div>
+  </aside>
+
+  <div id="strip">
+    <canvas id="env"></canvas>
+    <div class="slab">envelope e (σ) · 60 วินาทีล่าสุด</div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

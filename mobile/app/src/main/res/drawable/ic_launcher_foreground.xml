@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- พื้นที่ปลอดภัยของไอคอนปรับตัวคือวงกลมกลาง 72dp จึงวาดไว้ในช่วง 18–90 -->
+    <group android:translateX="18" android:translateY="18">
+        <path
+            android:fillColor="#45CFC2"
+            android:pathData="M36,7L6,31.5v3.2h7.3V66h45.4V34.7H66v-3.2L36,7zM36,16.1l16.1,13v28.2H19.9V29.1L36,16.1z" />
+        <path
+            android:fillColor="#EAF7F5"
+            android:pathData="M36,35.6a4.7,4.7 0,1 0,0.01 0z" />
+        <path
+            android:fillColor="#EAF7F5"
+            android:pathData="M26.2,40.3a9.8,9.8 0,0 1,2.9 -6.9l-3,-3a14,14 0,0 0,0 19.8l3,-3a9.8,9.8 0,0 1,-2.9 -6.9zM45.8,40.3a9.8,9.8 0,0 1,-2.9 6.9l3,3a14,14 0,0 0,0 -19.8l-3,3a9.8,9.8 0,0 1,2.9 6.9z" />
+    </group>
+</vector>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ตัวรับแจ้งเตือนของ FallGuard เป็นเซิร์ฟเวอร์ในบ้าน ไม่มีใบรับรอง TLS
+  จึงต้องอนุญาต http ธรรมดา  ข้อแลกเปลี่ยนนี้ยอมรับได้เฉพาะในวงแลน
+
+  ⚠ ถ้าวันหนึ่งเอาตัวรับแจ้งเตือนออกไปวางบนอินเทอร์เน็ต ต้องปิดค่านี้
+     แล้วใช้ https จริง มิฉะนั้นโทเคนและสถานะของผู้สูงอายุจะวิ่งเปลือย
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

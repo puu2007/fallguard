@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th" data-phase="boot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FallGuard เฝ้าบ้าน</title>
+<meta name="theme-color" content="#0B1220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ปุ่มเปิดเสียง — เบราว์เซอร์ห้ามเล่นเสียงก่อนผู้ใช้แตะหน้าจอ
+     ถ้าไม่มีขั้นนี้ เสียงเตือนจะเงียบสนิทโดยไม่มีใครรู้ -->
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-mark" aria-hidden="true"></div>
+    <h2>เปิดเสียงแจ้งเตือน</h2>
+    <p>เบราว์เซอร์จะไม่ยอมให้แอปส่งเสียงจนกว่าคุณจะแตะหน้าจอหนึ่งครั้ง
+       ถ้าข้ามขั้นนี้ การแจ้งเตือนจะขึ้นแต่ภาพ <b>ไม่มีเสียง</b></p>
+    <button id="gateBtn" class="btn btn-primary btn-lg">เปิดเสียงและเริ่มเฝ้า</button>
+    <button id="gateSkip" class="btn btn-ghost">ข้ามไปก่อน</button>
+  </div>
+</div>
+
+<header class="bar">
+  <div class="bar-id">
+    <span id="beacon" class="beacon" aria-hidden="true"></span>
+    <span class="bar-home" id="homeName">กำลังเชื่อมต่อ…</span>
+  </div>
+  <div class="bar-tools">
+    <button id="btnTheme" class="icon-btn" title="สลับธีมสว่าง/มืด" aria-label="สลับธีม">◐</button>
+    <button id="btnWho" class="icon-btn who" title="ฉันคือใคร">—</button>
+  </div>
+</header>
+
+<!-- แถบสถานะระบบ ขึ้นเฉพาะตอนที่ระบบเองมีปัญหา -->
+<div id="sysBanner" class="banner" hidden></div>
+
+<main>
+
+  <!-- ═══ หน้าสถานะหลัก ═══ -->
+  <section class="face" id="face">
+    <div class="face-head">
+      <span class="face-eyebrow" id="faceZone">—</span>
+      <span class="chip" id="drillChip" hidden>ซ้อม</span>
+    </div>
+    <h1 class="face-title" id="faceTitle">กำลังเชื่อมต่อ</h1>
+    <p class="face-sub" id="faceSub">กำลังขอสถานะล่าสุดจากตัวรับแจ้งเตือน</p>
+
+    <!-- นาฬิกาเวลานิ่ง — ผลลัพธ์จริงของระบบคือ "ระยะเวลา" ไม่ใช่ "ล้ม/ไม่ล้ม" -->
+    <div class="clock" id="clockWrap" hidden>
+      <div class="clock-label">ไม่มีการเคลื่อนไหวนอกโซนพักมาแล้ว</div>
+      <div class="clock-value" id="clockValue">0:00</div>
+      <div class="clock-note" id="clockNote"></div>
+    </div>
+
+    <!-- บันไดยกระดับ — ขั้นเหล่านี้คือค่า CLK_* จริงในเฟิร์มแวร์ -->
+    <ol class="ladder" id="ladder" hidden></ol>
+  </section>
+
+  <!-- ═══ ขาดการติดต่อนานเกินไป ═══
+       อุปกรณ์ที่เงียบไปคือบ้านที่ไม่มีใครเฝ้า ไม่ใช่บ้านที่ปลอดภัย
+       จึงต้องส่งเสียงเหมือนกัน เพียงแต่ให้เวลาผ่อนผันนานกว่า
+       เพราะเราเตอร์รีบูตหรือไฟกะพริบเป็นเรื่องปกติที่หายเองได้ -->
+  <section class="stack" id="offlineAct" hidden>
+    <button id="btnQuietOffline" class="btn btn-ack btn-lg">
+      <span>รับทราบว่าขาดการติดต่อ</span>
+      <small>เงียบเสียงไว้จนกว่าจะได้ยินสัญญาณจากบ้านอีกครั้ง</small>
+    </button>
+  </section>
+
+  <!-- ═══ สิ่งที่ทำได้ตอนนี้ ═══ -->
+  <section class="stack" id="actions" hidden>
+    <button id="btnAck" class="btn btn-ack btn-lg">
+      <span>ฉันเห็นแล้ว กำลังจัดการ</span>
+      <small id="ackHint">คนอื่นในครอบครัวจะเห็นว่าคุณรับเรื่องแล้ว</small>
+    </button>
+
+    <div class="ack-state" id="ackState" hidden></div>
+
+    <div class="call-ladder">
+      <div class="section-label">ตรวจสอบก่อนโทรหน่วยฉุกเฉิน</div>
+      <a id="callElder" class="btn btn-call" href="#"><b>โทรหา<span id="elderName">ผู้สูงอายุ</span></b><small>ถ้ารับสาย เรื่องจบตรงนี้</small></a>
+      <a id="callNear" class="btn btn-call" href="#"><b>โทรหาคนที่อยู่ใกล้บ้าน</b><small id="nearName">เพื่อนบ้าน</small></a>
+      <button id="callEms" class="btn btn-ems">
+        <b>โทร <span id="emsNum">1669</span> — หน่วยแพทย์ฉุกเฉิน</b>
+        <small id="emsHint">กดค้างไว้ 1 วินาที</small>
+        <span class="hold-fill" id="holdFill"></span>
+      </button>
+    </div>
+
+    <button id="btnResolve" class="btn btn-ghost">ปิดเหตุการณ์นี้</button>
+  </section>
+
+  <!-- ═══ คุณภาพของหลักฐาน ═══ -->
+  <section class="card" id="quality" hidden>
+    <div class="section-label">ระบบรับรู้ได้ดีแค่ไหนตอนนี้</div>
+    <div class="meter"><div class="meter-fill" id="qFill"></div></div>
+    <div class="meter-row"><span id="qWord">—</span><span class="mono" id="qNum">—</span></div>
+    <p class="hint" id="qHint"></p>
+  </section>
+
+  <!-- ═══ รายละเอียดเชิงเทคนิค (เก็บพับไว้ ไม่รบกวนสายตา) ═══ -->
+  <details class="card details">
+    <summary>รายละเอียดของอุปกรณ์</summary>
+    <dl class="kv" id="kv"></dl>
+  </details>
+
+  <!-- ═══ ประวัติ ═══ -->
+  <section class="card" id="histCard" hidden>
+    <div class="section-label">เหตุการณ์ที่ผ่านมา</div>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <section class="tools">
+    <button id="btnDrill" class="btn btn-ghost">ซ้อมแจ้งเตือน</button>
+    <p class="hint">ควรซ้อมเดือนละครั้ง เพื่อพิสูจน์ว่าเสียง การสั่น
+      และการแจ้งเตือนบนเครื่องนี้ยังทำงานอยู่จริง</p>
+  </section>
+
+  <footer class="foot">
+    <p>ระบบนี้วัด <b>ระยะเวลาที่ไม่มีการเคลื่อนไหว</b> นอกบริเวณที่ผู้สูงอายุพักเป็นประจำ
+      มันไม่เห็นภาพ และ<b>ไม่ได้ยืนยันว่าเกิดการล้ม</b>
+      ทุกครั้งที่แจ้งเตือน โปรดตรวจสอบด้วยตัวเองก่อนตัดสินใจ</p>
+  </footer>
+</main>
+
+<!-- ═══ กล่องถามป้ายกำกับตอนปิดเหตุการณ์ ═══ -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2>เกิดอะไรขึ้นจริง ๆ</h2>
+    <p class="hint">คำตอบนี้ถูกบันทึกไว้เป็นข้อมูลอ้างอิงของระบบ
+      เป็นหลักฐานชิ้นเดียวที่บอกได้ว่าการแจ้งเตือนครั้งนี้ถูกหรือผิด</p>
+    <button class="btn btn-sheet" data-label="fall">ล้มจริง</button>
+    <button class="btn btn-sheet" data-label="incident">ไม่ได้ล้ม แต่ผิดปกติจริง</button>
+    <button class="btn btn-sheet" data-label="false_alarm">ไม่มีอะไรเกิดขึ้น</button>
+    <button class="btn btn-sheet" data-label="unknown">ไม่ทราบ</button>
+    <button class="btn btn-ghost" id="sheetCancel">ยกเลิก</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
